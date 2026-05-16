@@ -1,0 +1,799 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مولّد الأسئلة من PDF | عبدالله علي</title>
+<link href="https://fonts.googleapis.com/css2?family=Cairo:wght@300;400;500;600;700;900&family=Tajawal:wght@300;400;500;700&display=swap" rel="stylesheet">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --bg-primary: #0a0a0f;
+    --bg-secondary: #111118;
+    --bg-card: #16161f;
+    --bg-card-hover: #1e1e2a;
+    --accent: #7c6bff;
+    --accent-glow: #7c6bff33;
+    --accent-2: #00d4aa;
+    --accent-3: #ff6b9d;
+    --accent-4: #ffb347;
+    --text-primary: #f0eeff;
+    --text-secondary: #8a88a0;
+    --text-muted: #4a4860;
+    --border: #2a2840;
+    --border-glow: #7c6bff55;
+    --success: #00d4aa;
+    --danger: #ff4f7b;
+    --radius: 16px;
+    --radius-sm: 10px;
+  }
+  body {
+    font-family: 'Cairo', sans-serif;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    min-height: 100vh;
+    direction: rtl;
+  }
+  .app-shell {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    min-height: 100vh;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 24px 40px;
+  }
+  .header {
+    padding: 28px 0 20px;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 32px;
+  }
+  .logo-area { display: flex; align-items: center; gap: 14px; }
+  .logo-icon {
+    width: 48px; height: 48px;
+    background: linear-gradient(135deg, var(--accent), #5a4fcf);
+    border-radius: 14px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 22px;
+    box-shadow: 0 4px 20px var(--accent-glow);
+  }
+  .logo-text { font-size: 22px; font-weight: 700; color: var(--text-primary); line-height: 1.1; }
+  .logo-sub { font-size: 12px; color: var(--text-secondary); font-weight: 400; }
+  .credit-badge {
+    font-size: 12px; color: var(--text-muted);
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 50px;
+    padding: 6px 16px;
+  }
+  .credit-badge span { color: var(--accent); font-weight: 600; }
+  .main { display: grid; gap: 28px; }
+  .upload-zone {
+    border: 2px dashed var(--border);
+    border-radius: var(--radius);
+    padding: 48px 24px;
+    text-align: center;
+    background: var(--bg-card);
+    cursor: pointer;
+    transition: all 0.3s;
+    position: relative;
+    overflow: hidden;
+  }
+  .upload-zone::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse at 50% 0%, var(--accent-glow) 0%, transparent 70%);
+    opacity: 0;
+    transition: opacity 0.3s;
+  }
+  .upload-zone:hover { border-color: var(--accent); }
+  .upload-zone:hover::before { opacity: 1; }
+  .upload-icon { font-size: 48px; margin-bottom: 16px; opacity: 0.6; }
+  .upload-title { font-size: 20px; font-weight: 700; margin-bottom: 8px; }
+  .upload-sub { font-size: 14px; color: var(--text-secondary); }
+  .upload-btn {
+    margin-top: 20px;
+    display: inline-flex; align-items: center; gap: 8px;
+    background: var(--accent); color: white;
+    border: none; border-radius: 50px;
+    padding: 12px 28px; font-size: 15px; font-weight: 600;
+    cursor: pointer; font-family: 'Cairo', sans-serif;
+    box-shadow: 0 4px 20px var(--accent-glow);
+    transition: all 0.2s;
+  }
+  .upload-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 30px var(--accent-glow); }
+  #file-input { display: none; }
+  .file-loaded {
+    display: flex; align-items: center; gap: 16px;
+    background: var(--bg-card);
+    border: 1px solid var(--border-glow);
+    border-radius: var(--radius);
+    padding: 20px 24px;
+  }
+  .file-icon-box {
+    width: 52px; height: 52px;
+    background: linear-gradient(135deg, #ff6b6b22, #ff6b6b44);
+    border: 1px solid #ff6b6b44;
+    border-radius: 12px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 24px; flex-shrink: 0;
+  }
+  .file-info { flex: 1; }
+  .file-name { font-size: 16px; font-weight: 600; }
+  .file-size { font-size: 13px; color: var(--text-secondary); margin-top: 2px; }
+  .remove-btn {
+    width: 32px; height: 32px; border-radius: 50%;
+    background: transparent; border: 1px solid var(--border);
+    color: var(--text-secondary); cursor: pointer; font-size: 18px;
+    display: flex; align-items: center; justify-content: center;
+    transition: all 0.2s;
+  }
+  .remove-btn:hover { background: #ff4f7b22; border-color: #ff4f7b; color: #ff4f7b; }
+  .settings-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+  .setting-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 20px;
+  }
+  .setting-label {
+    font-size: 13px; color: var(--text-secondary); font-weight: 500;
+    margin-bottom: 14px; display: flex; align-items: center; gap: 6px;
+  }
+  .q-types-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .type-btn {
+    display: flex; align-items: center; gap: 8px;
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    padding: 10px 12px;
+    cursor: pointer; font-family: 'Cairo', sans-serif;
+    font-size: 13px; color: var(--text-secondary);
+    transition: all 0.2s; text-align: right;
+  }
+  .type-btn.active { background: var(--accent-glow); border-color: var(--accent); color: var(--text-primary); }
+  .type-btn .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--border); flex-shrink: 0; transition: background 0.2s; }
+  .type-btn.active .dot { background: var(--accent); }
+  .count-slider-wrap { display: flex; flex-direction: column; gap: 12px; }
+  .count-display { font-size: 42px; font-weight: 900; color: var(--accent); line-height: 1; }
+  .count-sub { font-size: 13px; color: var(--text-secondary); }
+  input[type=range] {
+    width: 100%; height: 4px;
+    background: var(--border); border-radius: 2px;
+    outline: none; cursor: pointer; -webkit-appearance: none;
+  }
+  input[type=range]::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 18px; height: 18px; border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 0 4px var(--accent-glow);
+    cursor: pointer;
+  }
+
+  /* API KEY INPUT */
+  .api-key-card {
+    background: var(--bg-card);
+    border: 1px solid #ffb34744;
+    border-radius: var(--radius);
+    padding: 20px 24px;
+    display: flex; align-items: center; gap: 14px;
+  }
+  .api-key-icon { font-size: 24px; flex-shrink: 0; }
+  .api-key-info { flex: 1; }
+  .api-key-label { font-size: 14px; font-weight: 600; margin-bottom: 8px; color: var(--accent-4); }
+  .api-key-input {
+    width: 100%; background: var(--bg-secondary);
+    border: 1px solid var(--border); border-radius: var(--radius-sm);
+    padding: 10px 14px; color: var(--text-primary);
+    font-family: 'Cairo', monospace; font-size: 14px;
+    outline: none; direction: ltr; letter-spacing: 1px;
+    transition: border-color 0.2s;
+  }
+  .api-key-input:focus { border-color: var(--accent); }
+  .api-key-hint { font-size: 12px; color: var(--text-muted); margin-top: 6px; }
+  .api-key-hint a { color: var(--accent); text-decoration: none; }
+
+  .generate-btn {
+    width: 100%;
+    background: linear-gradient(135deg, var(--accent), #5a4fcf);
+    color: white; border: none; border-radius: var(--radius);
+    padding: 18px; font-size: 18px; font-weight: 700;
+    cursor: pointer; font-family: 'Cairo', sans-serif;
+    box-shadow: 0 8px 30px var(--accent-glow);
+    transition: all 0.3s; letter-spacing: 0.5px;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+  }
+  .generate-btn:hover { transform: translateY(-3px); box-shadow: 0 12px 40px var(--accent-glow); }
+  .generate-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+  .loading-state { text-align: center; padding: 60px 20px; display: none; }
+  .loader-ring {
+    width: 64px; height: 64px; margin: 0 auto 24px;
+    border: 3px solid var(--border);
+    border-top-color: var(--accent);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .loading-msg { font-size: 16px; color: var(--text-secondary); }
+  .loading-steps { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; align-items: center; }
+  .step-item { font-size: 13px; color: var(--text-muted); display: flex; align-items: center; gap: 8px; }
+  .step-item.done { color: var(--accent-2); }
+  .step-item.active { color: var(--accent); }
+  .quiz-area { display: none; }
+  .quiz-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 24px; }
+  .quiz-title { font-size: 22px; font-weight: 700; }
+  .quiz-meta { font-size: 14px; color: var(--text-secondary); }
+  .progress-bar-wrap {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 20px 24px; margin-bottom: 24px;
+  }
+  .progress-top { display: flex; justify-content: space-between; margin-bottom: 10px; }
+  .progress-label { font-size: 13px; color: var(--text-secondary); }
+  .progress-count { font-size: 13px; font-weight: 600; }
+  .progress-track { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; }
+  .progress-fill { height: 100%; background: linear-gradient(90deg, var(--accent), var(--accent-2)); border-radius: 3px; transition: width 0.5s ease; }
+  .question-card {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 28px; margin-bottom: 20px;
+    animation: fadeUp 0.3s ease;
+  }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+  .q-type-tag {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 11px; font-weight: 600; letter-spacing: 1px;
+    border-radius: 50px; padding: 4px 12px; margin-bottom: 16px;
+  }
+  .tag-mcq { background: #7c6bff22; color: var(--accent); border: 1px solid #7c6bff44; }
+  .tag-tf { background: #00d4aa22; color: var(--accent-2); border: 1px solid #00d4aa44; }
+  .tag-short { background: #ff6b9d22; color: var(--accent-3); border: 1px solid #ff6b9d44; }
+  .tag-essay { background: #ffb34722; color: var(--accent-4); border: 1px solid #ffb34744; }
+  .tag-blanks { background: #4fc3f722; color: #4fc3f7; border: 1px solid #4fc3f744; }
+  .q-number { font-size: 13px; color: var(--text-muted); margin-bottom: 8px; }
+  .q-text { font-size: 17px; font-weight: 500; line-height: 1.7; margin-bottom: 22px; }
+  .mcq-options { display: grid; gap: 10px; }
+  .option-btn {
+    display: flex; align-items: center; gap: 12px;
+    background: var(--bg-secondary); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); padding: 14px 16px; cursor: pointer;
+    font-family: 'Cairo', sans-serif; font-size: 15px;
+    color: var(--text-primary); text-align: right;
+    transition: all 0.2s; width: 100%;
+  }
+  .option-btn:hover { border-color: var(--accent); background: var(--accent-glow); }
+  .option-btn.selected { border-color: var(--accent); background: var(--accent-glow); }
+  .option-btn.correct { border-color: var(--success); background: #00d4aa22; }
+  .option-btn.wrong { border-color: var(--danger); background: #ff4f7b22; }
+  .option-label {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: var(--border); display: flex; align-items: center; justify-content: center;
+    font-size: 13px; font-weight: 700; flex-shrink: 0; transition: all 0.2s;
+  }
+  .selected .option-label { background: var(--accent); color: white; }
+  .correct .option-label { background: var(--success); color: white; }
+  .wrong .option-label { background: var(--danger); color: white; }
+  .tf-options { display: flex; gap: 12px; }
+  .tf-btn {
+    flex: 1; padding: 16px; border-radius: var(--radius-sm);
+    background: var(--bg-secondary); border: 1px solid var(--border);
+    font-family: 'Cairo', sans-serif; font-size: 16px; font-weight: 600;
+    cursor: pointer; color: var(--text-primary); transition: all 0.2s;
+  }
+  .tf-btn:hover { border-color: var(--accent); background: var(--accent-glow); }
+  .tf-btn.selected { border-color: var(--accent); background: var(--accent-glow); }
+  .tf-btn.correct { border-color: var(--success); background: #00d4aa22; color: var(--success); }
+  .tf-btn.wrong { border-color: var(--danger); background: #ff4f7b22; color: var(--danger); }
+  .text-answer {
+    width: 100%; background: var(--bg-secondary);
+    border: 1px solid var(--border); border-radius: var(--radius-sm);
+    padding: 14px 16px; color: var(--text-primary);
+    font-family: 'Cairo', sans-serif; font-size: 15px; resize: vertical;
+    min-height: 80px; outline: none; direction: rtl; transition: border-color 0.2s;
+  }
+  .text-answer:focus { border-color: var(--accent); }
+  .feedback-box {
+    margin-top: 16px; padding: 14px 16px;
+    border-radius: var(--radius-sm); font-size: 14px; line-height: 1.7; display: none;
+  }
+  .feedback-correct { background: #00d4aa15; border: 1px solid #00d4aa44; color: var(--success); }
+  .feedback-wrong { background: #ff4f7b15; border: 1px solid #ff4f7b44; color: var(--danger); }
+  .feedback-partial { background: #ffb34715; border: 1px solid #ffb34744; color: var(--accent-4); }
+  .quiz-nav { display: flex; gap: 12px; margin-top: 4px; }
+  .nav-btn {
+    flex: 1; padding: 14px;
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: var(--radius-sm); font-family: 'Cairo', sans-serif;
+    font-size: 15px; font-weight: 600; cursor: pointer; color: var(--text-primary);
+    transition: all 0.2s;
+  }
+  .nav-btn:hover { border-color: var(--accent); color: var(--accent); }
+  .nav-btn.primary {
+    background: var(--accent); border-color: var(--accent);
+    color: white; box-shadow: 0 4px 20px var(--accent-glow);
+  }
+  .nav-btn.primary:hover { transform: translateY(-2px); box-shadow: 0 8px 30px var(--accent-glow); }
+  .results-area { display: none; animation: fadeUp 0.4s ease; }
+  .results-hero {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 48px 32px;
+    text-align: center; margin-bottom: 24px; position: relative; overflow: hidden;
+  }
+  .results-hero::before {
+    content: '';
+    position: absolute; inset: 0;
+    background: radial-gradient(ellipse at 50% 0%, var(--accent-glow) 0%, transparent 60%);
+  }
+  .score-pct { font-size: 48px; font-weight: 900; margin-bottom: 8px; position: relative; }
+  .score-label { font-size: 16px; color: var(--text-secondary); position: relative; }
+  .score-grade {
+    display: inline-block; margin-top: 16px;
+    padding: 8px 24px; border-radius: 50px;
+    font-size: 16px; font-weight: 700; position: relative;
+  }
+  .stats-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-bottom: 24px; }
+  .stat-card {
+    background: var(--bg-card); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 24px 20px; text-align: center;
+  }
+  .stat-num { font-size: 32px; font-weight: 900; margin-bottom: 4px; }
+  .stat-lbl { font-size: 13px; color: var(--text-secondary); }
+  .green { color: var(--success); }
+  .red { color: var(--danger); }
+  .purple { color: var(--accent); }
+  .restart-btn {
+    width: 100%; padding: 16px;
+    background: linear-gradient(135deg, var(--accent), #5a4fcf);
+    border: none; border-radius: var(--radius);
+    font-family: 'Cairo', sans-serif; font-size: 17px; font-weight: 700;
+    color: white; cursor: pointer; box-shadow: 0 8px 30px var(--accent-glow);
+    transition: all 0.3s;
+  }
+  .restart-btn:hover { transform: translateY(-2px); }
+  .hidden { display: none !important; }
+
+  @media (max-width: 600px) {
+    .settings-row { grid-template-columns: 1fr; }
+    .stats-grid { grid-template-columns: 1fr 1fr; }
+    .app-shell { padding: 0 16px 32px; }
+  }
+</style>
+</head>
+<body>
+<div class="app-shell">
+  <header class="header">
+    <div class="logo-area">
+      <div class="logo-icon">📚</div>
+      <div>
+        <div class="logo-text">مولّد الأسئلة</div>
+        <div class="logo-sub">من ملفات PDF بالذكاء الاصطناعي</div>
+      </div>
+    </div>
+    <div class="credit-badge">إعداد <span>عبدالله علي</span></div>
+  </header>
+
+  <div class="main" id="setup-area">
+
+    <!-- Upload -->
+    <div id="upload-section">
+      <div class="upload-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
+        <div class="upload-icon">📄</div>
+        <div class="upload-title">ارفع ملف PDF</div>
+        <div class="upload-sub">اسحب الملف هنا أو انقر للاختيار</div>
+        <button class="upload-btn" onclick="event.stopPropagation(); document.getElementById('file-input').click()">
+          ⬆ اختر ملف PDF
+        </button>
+        <input type="file" id="file-input" accept=".pdf" onchange="handleFile(this.files[0])">
+      </div>
+    </div>
+    <div id="file-loaded-section" class="hidden">
+      <div class="file-loaded">
+        <div class="file-icon-box">📄</div>
+        <div class="file-info">
+          <div class="file-name" id="fname">-</div>
+          <div class="file-size" id="fsize">-</div>
+        </div>
+        <button class="remove-btn" onclick="removeFile()">✕</button>
+      </div>
+    </div>
+
+    <!-- Settings -->
+    <div class="settings-row">
+      <div class="setting-card">
+        <div class="setting-label">🎯 نوع الأسئلة</div>
+        <div class="q-types-grid">
+          <button class="type-btn active" data-type="mcq" onclick="toggleType(this)">
+            <span class="dot"></span> اختيار متعدد
+          </button>
+          <button class="type-btn active" data-type="tf" onclick="toggleType(this)">
+            <span class="dot"></span> صح أو خطأ
+          </button>
+          <button class="type-btn active" data-type="short" onclick="toggleType(this)">
+            <span class="dot"></span> إجابة قصيرة
+          </button>
+          <button class="type-btn active" data-type="essay" onclick="toggleType(this)">
+            <span class="dot"></span> مقالي
+          </button>
+          <button class="type-btn active" data-type="blanks" onclick="toggleType(this)">
+            <span class="dot"></span> أكمل الفراغ
+          </button>
+        </div>
+      </div>
+      <div class="setting-card">
+        <div class="setting-label">🔢 عدد الأسئلة</div>
+        <div class="count-slider-wrap">
+          <div>
+            <div class="count-display" id="count-display">10</div>
+            <div class="count-sub">سؤال</div>
+          </div>
+          <input type="range" min="3" max="20" step="1" value="10" id="q-count"
+            oninput="document.getElementById('count-display').textContent=this.value">
+        </div>
+      </div>
+    </div>
+
+    <button class="generate-btn" id="gen-btn" onclick="startGeneration()">
+      ✨ توليد الأسئلة بالذكاء الاصطناعي
+    </button>
+  </div>
+
+  <!-- Loading -->
+  <div class="loading-state" id="loading-area">
+    <div class="loader-ring"></div>
+    <div class="loading-msg">يعمل الذكاء الاصطناعي على تحليل ملفك...</div>
+    <div class="loading-steps">
+      <div class="step-item active" id="step1">⚡ قراءة وتحليل المحتوى</div>
+      <div class="step-item" id="step2">🧠 استخراج المعلومات الرئيسية</div>
+      <div class="step-item" id="step3">✏️ صياغة الأسئلة</div>
+    </div>
+  </div>
+
+  <!-- Quiz -->
+  <div class="quiz-area" id="quiz-area">
+    <div class="quiz-header">
+      <div class="quiz-title" id="quiz-title">الأسئلة</div>
+      <div class="quiz-meta" id="quiz-meta"></div>
+    </div>
+    <div class="progress-bar-wrap">
+      <div class="progress-top">
+        <span class="progress-label">التقدم</span>
+        <span class="progress-count" id="prog-count">0 / 0</span>
+      </div>
+      <div class="progress-track">
+        <div class="progress-fill" id="prog-fill" style="width:0%"></div>
+      </div>
+    </div>
+    <div id="question-display"></div>
+    <div class="quiz-nav">
+      <button class="nav-btn" id="prev-btn" onclick="prevQ()" style="display:none">→ السابق</button>
+      <button class="nav-btn primary" id="next-btn" onclick="nextQ()">التالي ←</button>
+    </div>
+  </div>
+
+  <!-- Results -->
+  <div class="results-area" id="results-area">
+    <div class="results-hero">
+      <div class="score-pct" id="res-pct">—</div>
+      <div class="score-label" id="res-label">نتيجتك</div>
+      <div class="score-grade" id="res-grade"></div>
+    </div>
+    <div class="stats-grid">
+      <div class="stat-card">
+        <div class="stat-num green" id="res-correct">0</div>
+        <div class="stat-lbl">✅ إجابات صحيحة</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num red" id="res-wrong">0</div>
+        <div class="stat-lbl">❌ إجابات خاطئة</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-num purple" id="res-total">0</div>
+        <div class="stat-lbl">📋 إجمالي الأسئلة</div>
+      </div>
+    </div>
+    <button class="restart-btn" onclick="restart()">🔄 إعادة الاختبار من البداية</button>
+  </div>
+</div>
+
+<script>
+let pdfFile = null;
+let pdfBase64 = '';
+let questions = [];
+let current = 0;
+let userAnswers = [];
+let scores = [];
+let selectedTypes = ['mcq','tf','short','essay','blanks'];
+
+});
+
+function toggleType(btn) {
+  const t = btn.dataset.type;
+  btn.classList.toggle('active');
+  if (btn.classList.contains('active')) {
+    if (!selectedTypes.includes(t)) selectedTypes.push(t);
+  } else {
+    selectedTypes = selectedTypes.filter(x => x !== t);
+  }
+}
+
+function handleFile(file) {
+  if (!file) return;
+
+  if (file.type !== 'application/pdf') {
+    alert('الرجاء اختيار ملف PDF فقط');
+    return;
+  }
+
+  pdfFile = file;
+
+  const mb = (file.size / 1048576).toFixed(2);
+
+  document.getElementById('fname').textContent = file.name;
+  document.getElementById('fsize').textContent = mb + ' MB';
+
+  document.getElementById('upload-section').classList.add('hidden');
+  document.getElementById('file-loaded-section').classList.remove('hidden');
+
+  const reader = new FileReader();
+
+  reader.onload = function(e) {
+    pdfBase64 = e.target.result;
+
+    console.log('PDF loaded successfully');
+
+    alert('تم رفع ملف PDF بنجاح ✅');
+  };
+
+  reader.onerror = function() {
+    alert('حدث خطأ أثناء رفع ملف PDF');
+  };
+
+  reader.readAsDataURL(file);
+}
+
+function removeFile() {
+  pdfFile = null; pdfBase64 = '';
+  document.getElementById('upload-section').classList.remove('hidden');
+  document.getElementById('file-loaded-section').classList.add('hidden');
+  document.getElementById('file-input').value = '';
+}
+
+async function startGeneration() {
+  if (!pdfBase64) { alert('الرجاء رفع ملف PDF أولاً'); return; }
+  if (selectedTypes.length === 0) { alert('الرجاء اختيار نوع واحد على الأقل'); return; }
+
+  const count = parseInt(document.getElementById('q-count').value);
+  document.getElementById('setup-area').style.display = 'none';
+  document.getElementById('loading-area').style.display = 'block';
+  stepAnim();
+
+  try {
+
+    // توليد أسئلة تجريبية بدون API
+    const generatedQuestions = [];
+    const types = [...selectedTypes];
+
+    for (let i = 0; i < count; i++) {
+      const type = types[i % types.length];
+
+      if (type === 'mcq') {
+        generatedQuestions.push({
+          type: 'mcq',
+          question: `سؤال اختيار متعدد رقم ${i + 1}`,
+          options: ['الخيار الأول', 'الخيار الثاني', 'الخيار الثالث', 'الخيار الرابع'],
+          correct: 0,
+          explanation: 'هذه إجابة تجريبية تم توليدها تلقائياً'
+        });
+      }
+
+      if (type === 'tf') {
+        generatedQuestions.push({
+          type: 'tf',
+          question: `عبارة صح أو خطأ رقم ${i + 1}`,
+          correct: true,
+          explanation: 'الإجابة الصحيحة: صح'
+        });
+      }
+
+      if (type === 'short') {
+        generatedQuestions.push({
+          type: 'short',
+          question: `سؤال قصير رقم ${i + 1}`,
+          answer: 'إجابة مختصرة',
+          explanation: 'شرح مختصر للإجابة'
+        });
+      }
+
+      if (type === 'essay') {
+        generatedQuestions.push({
+          type: 'essay',
+          question: `سؤال مقالي رقم ${i + 1}`,
+          answer: 'إجابة مقالية نموذجية',
+          explanation: 'يجب شرح الفكرة بالتفصيل'
+        });
+      }
+
+      if (type === 'blanks') {
+        generatedQuestions.push({
+          type: 'blanks',
+          question: `أكمل الفراغ: _____ هو مثال تجريبي`,
+          answer: 'هذا',
+          explanation: 'الإجابة المناسبة هي: هذا'
+        });
+      }
+    }
+
+    questions = generatedQuestions.slice(0, count);
+    userAnswers = new Array(questions.length).fill(null);
+    scores = new Array(questions.length).fill(null);
+
+    document.getElementById('loading-area').style.display = 'none';
+    document.getElementById('quiz-area').style.display = 'block';
+    document.getElementById('quiz-title').textContent = 'اختبار ذكي';
+    document.getElementById('quiz-meta').textContent = questions.length + ' سؤال';
+    current = 0;
+    renderQuestion();
+
+  } catch(e) {
+    document.getElementById('loading-area').style.display = 'none';
+    document.getElementById('setup-area').style.display = 'block';
+    alert('حدث خطأ: ' + e.message);
+  }
+}
+
+function stepAnim() {
+  const steps = ['step1','step2','step3'];
+  let i = 0;
+  const iv = setInterval(() => {
+    if (i > 0) document.getElementById(steps[i-1]).className = 'step-item done';
+    if (i < steps.length) { document.getElementById(steps[i]).className = 'step-item active'; i++; }
+    else clearInterval(iv);
+  }, 1200);
+}
+
+function typeTag(type) {
+  const m = {
+    mcq: ['tag-mcq','اختيار متعدد'],
+    tf: ['tag-tf','صح أو خطأ'],
+    short: ['tag-short','إجابة قصيرة'],
+    essay: ['tag-essay','مقالي'],
+    blanks: ['tag-blanks','أكمل الفراغ']
+  };
+  const [cls, lbl] = m[type] || ['tag-mcq', type];
+  return `<span class="q-type-tag ${cls}">${lbl}</span>`;
+}
+
+function renderQuestion() {
+  const q = questions[current];
+  const total = questions.length;
+  const pct = Math.round(((current+1)/total)*100);
+  document.getElementById('prog-count').textContent = (current+1) + ' / ' + total;
+  document.getElementById('prog-fill').style.width = pct + '%';
+  document.getElementById('prev-btn').style.display = current > 0 ? '' : 'none';
+  const isLast = current === total - 1;
+  document.getElementById('next-btn').textContent = isLast ? 'إنهاء الاختبار ✓' : 'التالي ←';
+
+  const answered = userAnswers[current] !== null;
+  let html = `<div class="question-card">
+    ${typeTag(q.type)}
+    <div class="q-number">السؤال ${current+1} من ${total}</div>
+    <div class="q-text">${q.question}</div>`;
+
+  if (q.type === 'mcq') {
+    html += '<div class="mcq-options">';
+    const labels = ['أ','ب','ج','د'];
+    q.options.forEach((opt, i) => {
+      let cls = 'option-btn';
+      if (answered) {
+        if (i === q.correct) cls += ' correct';
+        else if (userAnswers[current] === i) cls += ' wrong';
+      } else if (userAnswers[current] === i) cls += ' selected';
+      const dis = answered ? 'disabled' : '';
+      html += `<button class="${cls}" onclick="answerMCQ(${i})" ${dis}><span class="option-label">${labels[i]}</span>${opt}</button>`;
+    });
+    html += '</div>';
+  } else if (q.type === 'tf') {
+    html += '<div class="tf-options">';
+    [true, false].forEach(val => {
+      let cls = 'tf-btn';
+      if (answered) {
+        if (val === q.correct) cls += ' correct';
+        else if (userAnswers[current] === val) cls += ' wrong';
+      } else if (userAnswers[current] === val) cls += ' selected';
+      const dis = answered ? 'disabled' : '';
+      html += `<button class="${cls}" onclick="answerTF(${val})" ${dis}>${val ? '✓ صح' : '✗ خطأ'}</button>`;
+    });
+    html += '</div>';
+  } else {
+    const rows = q.type === 'essay' ? 5 : 2;
+    html += `<textarea class="text-answer" id="text-ans" rows="${rows}" placeholder="اكتب إجابتك هنا..." ${answered ? 'readonly' : ''}>${userAnswers[current] || ''}</textarea>`;
+    if (!answered) html += `<button class="nav-btn primary" style="margin-top:12px;max-width:200px" onclick="answerText()">تأكيد الإجابة</button>`;
+  }
+
+  if (answered && q.explanation) {
+    const ok = scores[current] === 1;
+    const partial = scores[current] === 0.5;
+    const cls = partial ? 'feedback-partial' : (ok ? 'feedback-correct' : 'feedback-wrong');
+    const icon = partial ? '💡' : (ok ? '✅' : '❌');
+    const correctAns = q.answer || (q.type === 'tf' ? (q.correct ? 'صح' : 'خطأ') : (q.options ? q.options[q.correct] : ''));
+    html += `<div class="feedback-box ${cls}" style="display:block">${icon} ${q.explanation}<br><strong>الإجابة النموذجية: ${correctAns}</strong></div>`;
+  }
+  html += '</div>';
+  document.getElementById('question-display').innerHTML = html;
+}
+
+function answerMCQ(i) {
+  if (userAnswers[current] !== null) return;
+  userAnswers[current] = i;
+  scores[current] = i === questions[current].correct ? 1 : 0;
+  renderQuestion();
+}
+function answerTF(val) {
+  if (userAnswers[current] !== null) return;
+  userAnswers[current] = val;
+  scores[current] = val === questions[current].correct ? 1 : 0;
+  renderQuestion();
+}
+function answerText() {
+  const val = document.getElementById('text-ans').value.trim();
+  if (!val) return;
+  userAnswers[current] = val;
+  const q = questions[current];
+  const correct = (q.answer || '').toLowerCase();
+  const given = val.toLowerCase();
+  if (correct && given.includes(correct.substring(0, Math.min(10, correct.length)))) scores[current] = 1;
+  else if (given.length > 5) scores[current] = 0.5;
+  else scores[current] = 0;
+  renderQuestion();
+}
+function nextQ() {
+  if (current < questions.length - 1) { current++; renderQuestion(); }
+  else showResults();
+}
+function prevQ() {
+  if (current > 0) { current--; renderQuestion(); }
+}
+function showResults() {
+  document.getElementById('quiz-area').style.display = 'none';
+  document.getElementById('results-area').style.display = 'block';
+  const total = questions.length;
+  const correct = scores.filter(s => s === 1).length;
+  const wrong = scores.filter(s => s !== 1).length;
+  const pct = Math.round((correct / total) * 100);
+  document.getElementById('res-pct').textContent = pct + '%';
+  document.getElementById('res-correct').textContent = correct;
+  document.getElementById('res-wrong').textContent = wrong;
+  document.getElementById('res-total').textContent = total;
+  let grade, color;
+  if (pct >= 90) { grade = '🏆 ممتاز'; color = 'var(--success)'; }
+  else if (pct >= 75) { grade = '⭐ جيد جداً'; color = 'var(--accent)'; }
+  else if (pct >= 60) { grade = '👍 جيد'; color = 'var(--accent-4)'; }
+  else { grade = '📚 يحتاج مراجعة'; color = 'var(--danger)'; }
+  document.getElementById('res-pct').style.color = color;
+  const gradeEl = document.getElementById('res-grade');
+  gradeEl.textContent = grade;
+  gradeEl.style.cssText = `background:${color}22; color:${color}; border:1px solid ${color}44;`;
+  document.getElementById('res-label').textContent = `أجبت على ${correct} من ${total} سؤال بشكل صحيح`;
+}
+function restart() {
+  questions = []; userAnswers = []; scores = []; current = 0;
+  document.getElementById('results-area').style.display = 'none';
+  document.getElementById('setup-area').style.display = 'block';
+}
+
+// Drag & Drop
+const dz = document.getElementById('drop-zone');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.style.borderColor = 'var(--accent)'; });
+dz.addEventListener('dragleave', () => { dz.style.borderColor = 'var(--border)'; });
+dz.addEventListener('drop', e => {
+  e.preventDefault(); dz.style.borderColor = 'var(--border)';
+  const f = e.dataTransfer.files[0];
+  if (f && f.type === 'application/pdf') handleFile(f);
+});
+</script>
+</body>
+</html>
